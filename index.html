@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZOMBIE RUNNER - เกมวิ่งยิงซอมบี้</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Kanit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f4f6f5;
+      font-family: 'Kanit', sans-serif;
+      touch-action: none;
+    }
+    .font-game {
+      font-family: 'Chakra Petch', 'Kanit', sans-serif;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #f8faf9 0%, #eef2f0 70%, #e4e9e6 100%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .btn-game {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-game:active, .btn-active {
+      transform: scale(0.92) translateY(2px);
+    }
+    .touch-btn {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+    .touch-btn:active, .touch-btn.is-pressed {
+      transform: scale(0.91);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Top HUD (Chrome Dino Inspired Layout) -->
+    <div id="hud" class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-4 sm:px-6 pt-3 sm:pt-4">
+      <!-- Top-Left: HI Score & Hearts -->
+      <div class="flex flex-col gap-1">
+        <div class="font-game text-lg sm:text-2xl font-bold tracking-wider text-neutral-800 drop-shadow-sm">
+          HI: <span id="hi-score">0</span>
+        </div>
+        <div id="hearts-container" class="flex items-center gap-1" aria-label="พลังชีวิต">
+          <!-- Hearts rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Top-Center: Pause Button -->
+      <div class="pointer-events-auto">
+        <button
+          id="pause-btn"
+          title="หยุดชั่วคราว (P)"
+          class="btn-game flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl border-2 border-neutral-700 bg-neutral-800/90 text-white shadow-md hover:bg-neutral-700"
+        >
+          <svg id="pause-icon" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="play-icon" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Top-Right: Current Score & Sound Toggle -->
+      <div class="flex flex-col items-end gap-1.5">
+        <div class="font-game text-lg sm:text-2xl font-bold tracking-wider text-neutral-800 drop-shadow-sm">
+          Score: <span id="current-score">0</span>
+        </div>
+        <div class="pointer-events-auto flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-1 rounded-lg bg-white/80 px-2 py-0.5 text-xs font-semibold text-neutral-600 border border-neutral-200">
+            <span>🧟</span>
+            <span id="kill-count-hud">0</span>
+          </div>
+          <button
+            id="mute-btn"
+            title="เปิด/ปิดเสียง"
+            class="btn-game flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-neutral-300 bg-white/85 text-neutral-700 shadow-sm hover:bg-white"
+          >
+            <svg id="sound-on-icon" class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="sound-off-icon" class="hidden h-4 w-4 sm:h-5 sm:w-5 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Game Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Mobile / On-Screen Touch Controls -->
+    <div id="touch-controls" class="pointer-events-none fixed bottom-0 left-0 right-0 z-20 flex items-end justify-between px-4 sm:px-8 pb-4 sm:pb-6">
+      <!-- Bottom-Left: Jump & Slide -->
+      <div class="pointer-events-auto flex items-center gap-3 sm:gap-4">
+        <button
+          id="btn-slide"
+          class="touch-btn flex h-16 w-16 sm:h-20 sm:w-20 flex-col items-center justify-center rounded-2xl border-2 border-neutral-600/80 bg-white/75 text-neutral-800"
+        >
+          <svg class="h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14"></path>
+            <path d="m19 12-7 7-7-7"></path>
+          </svg>
+          <span class="text-xs sm:text-sm font-bold leading-tight">สไลด์</span>
+        </button>
+
+        <button
+          id="btn-jump"
+          class="touch-btn flex h-16 w-16 sm:h-20 sm:w-20 flex-col items-center justify-center rounded-2xl border-2 border-emerald-700/80 bg-emerald-50/85 text-emerald-900"
+        >
+          <svg class="h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"></path>
+            <path d="m5 12 7-7 7 7"></path>
+          </svg>
+          <span class="text-xs sm:text-sm font-bold leading-tight">โดด</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Right: Shoot -->
+      <div class="pointer-events-auto">
+        <button
+          id="btn-shoot"
+          class="touch-btn flex h-20 w-20 sm:h-24 sm:w-24 flex-col items-center justify-center rounded-full border-4 border-red-700/90 bg-red-500/85 text-white"
+        >
+          <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+          </svg>
+          <span class="text-sm sm:text-base font-bold leading-tight">ยิง</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center bg-neutral-900/30 p-4 backdrop-blur-[2px]">
+      <div class="w-full max-w-md rounded-3xl border-2 border-neutral-800 bg-white/95 p-6 sm:p-8 text-center shadow-2xl">
+        <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+          <span>☣️</span> SURVIVAL RUNNER
+        </div>
+        <h1 class="font-game text-4xl sm:text-5xl font-bold tracking-tight text-neutral-900">
+          ZOMBIE <span class="text-emerald-600">RUNNER</span>
+        </h1>
+        <p class="mt-2 text-sm sm:text-base text-neutral-600">
+          วิ่งเอาชีวิตรอด โดดหลบน้ำกรดซอมบี้ สไลด์ลอดค้างคาวกลายพันธุ์ และยิงซอมบี้ให้ได้คะแนนสูงสุด!
+        </p>
+
+        <!-- Controls Guide -->
+        <div class="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-neutral-100 p-3 text-xs text-neutral-700">
+          <div class="flex flex-col items-center gap-1 rounded-xl bg-white p-2 shadow-sm">
+            <span class="font-bold text-emerald-700">โดด</span>
+            <span class="text-[11px] text-neutral-500">Space / W / ↑</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 rounded-xl bg-white p-2 shadow-sm">
+            <span class="font-bold text-neutral-800">สไลด์</span>
+            <span class="text-[11px] text-neutral-500">S / ↓ (กดค้าง)</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 rounded-xl bg-white p-2 shadow-sm">
+            <span class="font-bold text-red-600">ยิง</span>
+            <span class="text-[11px] text-neutral-500">F / Enter / คลิก</span>
+          </div>
+        </div>
+
+        <button
+          id="start-btn"
+          class="btn-game mt-6 w-full rounded-2xl border-2 border-emerald-800 bg-emerald-600 py-3.5 text-xl font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500"
+        >
+          ▶ เล่น
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-neutral-900/35 p-4 backdrop-blur-[2px]">
+      <div class="w-full max-w-xs rounded-3xl border-2 border-neutral-800 bg-white/95 p-6 text-center shadow-2xl">
+        <h2 class="text-2xl font-bold text-neutral-900">หยุดชั่วคราว</h2>
+        <p class="mt-1 text-sm text-neutral-500">พักหายใจแป๊บ แล้วลุยต่อ!</p>
+        <div class="mt-5 flex flex-col gap-2.5">
+          <button
+            id="resume-btn"
+            class="btn-game w-full rounded-xl border-2 border-emerald-800 bg-emerald-600 py-3 text-lg font-bold text-white shadow-md hover:bg-emerald-500"
+          >
+            เล่นต่อ
+          </button>
+          <button
+            id="restart-pause-btn"
+            class="btn-game w-full rounded-xl border-2 border-neutral-300 bg-neutral-100 py-2.5 text-base font-semibold text-neutral-700 hover:bg-neutral-200"
+          >
+            เริ่มใหม่
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-neutral-900/45 p-4 backdrop-blur-[3px]">
+      <div class="w-full max-w-sm rounded-3xl border-2 border-neutral-800 bg-white/95 p-6 sm:p-7 text-center shadow-2xl">
+        <div class="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-3xl">
+          💀
+        </div>
+        <h2 class="font-game text-3xl font-bold text-red-600">GAME OVER</h2>
+        <p class="mt-1 text-sm text-neutral-500">คุณถูกซอมบี้หรือกับดักเล่นงานแล้ว</p>
+
+        <div class="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-neutral-100 p-3">
+          <div class="rounded-xl bg-white p-2 shadow-sm">
+            <div class="text-[11px] font-semibold text-neutral-500">คะแนน</div>
+            <div id="final-score" class="font-game text-xl font-bold text-neutral-900">0</div>
+          </div>
+          <div class="rounded-xl bg-white p-2 shadow-sm">
+            <div class="text-[11px] font-semibold text-neutral-500">สูงสุด</div>
+            <div id="final-hi-score" class="font-game text-xl font-bold text-emerald-600">0</div>
+          </div>
+          <div class="rounded-xl bg-white p-2 shadow-sm">
+            <div class="text-[11px] font-semibold text-neutral-500">ยิงซอมบี้</div>
+            <div id="final-kills" class="font-game text-xl font-bold text-red-600">0</div>
+          </div>
+        </div>
+
+        <button
+          id="restart-btn"
+          class="btn-game mt-6 w-full rounded-2xl border-2 border-emerald-800 bg-emerald-600 py-3.5 text-xl font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500"
+        >
+          ↻ เล่นอีกครั้ง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ZOMBIE RUNNER - Single-file 2D Endless Runner Shooter
+     * Controls: PC Keyboard + Mouse + Mobile Touch Buttons
+     * Audio: Web Audio API procedural sound effects
+     */
+    (function () {
+      'use strict';
+
+      // --- DOM Elements ---
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hiScoreEl = document.getElementById('hi-score');
+      const currentScoreEl = document.getElementById('current-score');
+      const killCountHudEl = document.getElementById('kill-count-hud');
+      const heartsContainer = document.getElementById('hearts-container');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const pauseOverlay = document.getElementById('pause-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+
+      const finalScoreEl = document.getElementById('final-score');
+      const finalHiScoreEl = document.getElementById('final-hi-score');
+      const finalKillsEl = document.getElementById('final-kills');
+
+      const startBtn = document.getElementById('start-btn');
+      const pauseBtn = document.getElementById('pause-btn');
+      const pauseIcon = document.getElementById('pause-icon');
+      const playIcon = document.getElementById('play-icon');
+      const resumeBtn = document.getElementById('resume-btn');
+      const restartPauseBtn = document.getElementById('restart-pause-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const muteBtn = document.getElementById('mute-btn');
+      const soundOnIcon = document.getElementById('sound-on-icon');
+      const soundOffIcon = document.getElementById('sound-off-icon');
+
+      const btnJump = document.getElementById('btn-jump');
+      const btnSlide = document.getElementById('btn-slide');
+      const btnShoot = document.getElementById('btn-shoot');
+
+      // --- Sound Manager (Web Audio API) ---
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        toggleMute() {
+          this.muted = !this.muted;
+          soundOnIcon.classList.toggle('hidden', this.muted);
+          soundOffIcon.classList.toggle('hidden', !this.muted);
+        },
+        playTone({ freqStart, freqEnd, duration, type = 'square', volume = 0.08 }) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== undefined) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+            }
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (e) {}
+        },
+        jump() {
+          this.playTone({ freqStart: 220, freqEnd: 540, duration: 0.13, type: 'triangle', volume: 0.12 });
+        },
+        slide() {
+          this.playTone({ freqStart: 190, freqEnd: 95, duration: 0.14, type: 'sawtooth', volume: 0.06 });
+        },
+        shoot() {
+          this.playTone({ freqStart: 680, freqEnd: 160, duration: 0.09, type: 'square', volume: 0.08 });
+        },
+        splat() {
+          this.playTone({ freqStart: 260, freqEnd: 70, duration: 0.12, type: 'sawtooth', volume: 0.1 });
+        },
+        hurt() {
+          this.playTone({ freqStart: 180, freqEnd: 60, duration: 0.25, type: 'sawtooth', volume: 0.14 });
+        },
+        gameOver() {
+          this.playTone({ freqStart: 300, freqEnd: 90, duration: 0.45, type: 'triangle', volume: 0.15 });
+        }
+      };
+
+      // --- Game Constants & State ---
+      const STORAGE_KEY = 'zombie_runner_hi_score_v1';
+      let hiScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+      hiScoreEl.textContent = hiScore;
+
+      let state = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
+      let viewWidth = window.innerWidth;
+      let viewHeight = window.innerHeight;
+      let groundY = 0;
+      let scale = 1;
+
+      // Gameplay variables
+      let score = 0;
+      let distanceScore = 0;
+      let kills = 0;
+      let speed = 380; // pixels/sec base
+      let maxSpeed = 880;
+      let spawnTimer = 0;
+      let groundOffset = 0;
+      let cityOffset = 0;
+      let screenShake = 0;
+      let shootCooldown = 0;
+      let muzzleFlashTimer = 0;
+
+      // Input state
+      const input = {
+        slideHeld: false,
+        shootHeld: false
+      };
+
+      // Player object
+      const player = {
+        x: 110,
+        y: 0,
+        vy: 0,
+        width: 46,
+        height: 68,
+        slideHeight: 34,
+        grounded: true,
+        sliding: false,
+        runFrame: 0,
+        hp: 3,
+        maxHp: 3,
+        invulnTimer: 0
+      };
+
+      // Entities
+      let bullets = [];
+      let obstacles = [];
+      let particles = [];
+      let clouds = [];
+      let floatingTexts = [];
+      let bubbles = [];
+
+      // --- Responsive Canvas Resize ---
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewWidth = window.innerWidth;
+        viewHeight = window.innerHeight;
+        canvas.width = Math.floor(viewWidth * dpr);
+        canvas.height = Math.floor(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Leave space at the bottom for ground & touch controls
+        const bottomMargin = viewWidth < 640 ? 112 : 122;
+        groundY = Math.max(220, viewHeight - bottomMargin);
+        scale = Math.min(1.15, Math.max(0.75, viewWidth / 900));
+
+        player.x = viewWidth < 640 ? Math.max(58, viewWidth * 0.14) : Math.max(96, viewWidth * 0.15);
+        if (player.grounded) {
+          player.y = groundY;
+        } else {
+          player.y = Math.min(player.y, groundY);
+        }
+      }
+
+      // --- UI Helpers ---
+      function updateHeartsUI() {
+        heartsContainer.innerHTML = '';
+        for (let i = 0; i < player.maxHp; i++) {
+          const span = document.createElement('span');
+          span.className = 'text-lg sm:text-xl leading-none transition-transform';
+          span.textContent = i < player.hp ? '❤️' : '🖤';
+          heartsContainer.appendChild(span);
+        }
+      }
+
+      function initClouds() {
+        clouds = [];
+        for (let i = 0; i < 6; i++) {
+          clouds.push({
+            x: Math.random() * viewWidth,
+            y: 45 + Math.random() * (groundY * 0.42),
+            w: 60 + Math.random() * 55,
+            speed: 18 + Math.random() * 24
+          });
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        distanceScore = 0;
+        kills = 0;
+        speed = 380;
+        spawnTimer = 1.05;
+        screenShake = 0;
+        shootCooldown = 0;
+        muzzleFlashTimer = 0;
+
+        player.hp = player.maxHp;
+        player.invulnTimer = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.sliding = false;
+        player.y = groundY;
+        player.runFrame = 0;
+
+        bullets = [];
+        obstacles = [];
+        particles = [];
+        floatingTexts = [];
+        bubbles = [];
+        initClouds();
+
+        currentScoreEl.textContent = '0';
+        killCountHudEl.textContent = '0';
+        hiScoreEl.textContent = hiScore;
+        updateHeartsUI();
+      }
+
+      function startGame() {
+        Sound.init();
+        resetGame();
+        state = 'playing';
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playIcon.classList.add('hidden');
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          pauseOverlay.classList.remove('hidden');
+          pauseIcon.classList.add('hidden');
+          playIcon.classList.remove('hidden');
+        } else if (state === 'paused') {
+          state = 'playing';
+          pauseOverlay.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+          playIcon.classList.add('hidden');
+        }
+      }
+
+      function triggerGameOver() {
+        state = 'gameover';
+        Sound.gameOver();
+        if (score > hiScore) {
+          hiScore = score;
+          localStorage.setItem(STORAGE_KEY, String(hiScore));
+          hiScoreEl.textContent = hiScore;
+        }
+        finalScoreEl.textContent = score;
+        finalHiScoreEl.textContent = hiScore;
+        finalKillsEl.textContent = kills;
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      // --- Player Actions ---
+      function jump() {
+        if (state !== 'playing') return;
+        Sound.init();
+        if (player.grounded) {
+          player.vy = -760;
+          player.grounded = false;
+          player.sliding = false;
+          Sound.jump();
+          spawnDust(player.x + 18, groundY, 7);
+        }
+      }
+
+      function setSlide(active) {
+        input.slideHeld = active;
+        if (state !== 'playing') return;
+        if (active) {
+          Sound.init();
+          if (player.grounded && !player.sliding) {
+            player.sliding = true;
+            Sound.slide();
+          } else if (!player.grounded) {
+            // Fast-fall drop when pressing slide in mid-air
+            player.vy = Math.max(player.vy, 520);
+          }
+        } else {
+          player.sliding = false;
+        }
+      }
+
+      function shoot() {
+        if (state !== 'playing' || shootCooldown > 0) return;
+        Sound.init();
+        shootCooldown = 0.2;
+        muzzleFlashTimer = 0.06;
+
+        const isSlide = player.sliding && player.grounded;
+        const gunX = player.x + (isSlide ? 44 : 42);
+        const gunY = player.y - (isSlide ? 18 : 40);
+
+        bullets.push({
+          x: gunX,
+          y: gunY,
+          vx: 920,
+          w: 14,
+          h: 5
+        });
+
+        Sound.shoot();
+      }
+
+      // --- Particle & FX Helpers ---
+      function spawnDust(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x,
+            y: y - Math.random() * 6,
+            vx: -80 - Math.random() * 120,
+            vy: -30 - Math.random() * 90,
+            size: 3 + Math.random() * 4,
+            color: '#9ca3af',
+            life: 0.3 + Math.random() * 0.25,
+            maxLife: 0.55
+          });
+        }
+      }
+
+      function spawnBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 80 + Math.random() * 220;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 60,
+            size: 3 + Math.random() * 5,
+            color,
+            life: 0.28 + Math.random() * 0.28,
+            maxLife: 0.56
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.75,
+          maxLife: 0.75
+        });
+      }
+
+      // --- Obstacle Spawner ---
+      function spawnObstacle() {
+        const roll = Math.random();
+        const x = viewWidth + 60;
+
+        if (roll < 0.28) {
+          // Walking Zombie (Shootable OR Jumpable)
+          obstacles.push({
+            type: 'zombie',
+            x,
+            y: groundY,
+            w: 38,
+            h: 60,
+            hp: 1,
+            speedMult: 1,
+            anim: Math.random() * 10
+          });
+        } else if (roll < 0.52) {
+          // Crawling / Crouching Zombie (Low, faster, shootable or jumpable)
+          obstacles.push({
+            type: 'crawler',
+            x,
+            y: groundY,
+            w: 54,
+            h: 28,
+            hp: 1,
+            speedMult: 1.24,
+            anim: Math.random() * 10
+          });
+        } else if (roll < 0.78) {
+          // Zombie Acid Pool (Jump over)
+          const poolW = 68 + Math.random() * 34;
+          obstacles.push({
+            type: 'acid',
+            x,
+            y: groundY,
+            w: poolW,
+            h: 16,
+            speedMult: 1,
+            anim: Math.random() * 10
+          });
+        } else {
+          // Mutant Bat / Flying Hazard (Slide under)
+          obstacles.push({
+            type: 'bat',
+            x,
+            y: groundY - 52, // Clears standing player's head? Hits standing, misses sliding!
+            w: 50,
+            h: 28,
+            speedMult: 1,
+            anim: Math.random() * 10
+          });
+        }
+      }
+
+      // --- Collision Helper (Fair & slightly forgiving) ---
+      function getPlayerHitbox() {
+        const isSlide = player.sliding && player.grounded;
+        const h = isSlide ? player.slideHeight : player.height;
+        return {
+          x: player.x + 8,
+          y: player.y - h + 6,
+          w: player.width - 14,
+          h: h - 8
+        };
+      }
+
+      function rectsOverlap(a, b) {
+        return (
+          a.x < b.x + b.w &&
+          a.x + a.w > b.x &&
+          a.y < b.y + b.h &&
+          a.y + a.h > b.y
+        );
+      }
+
+      function damagePlayer() {
+        if (player.invulnTimer > 0) return;
+        player.hp -= 1;
+        player.invulnTimer = 1.25;
+        screenShake = 0.28;
+        Sound.hurt();
+        updateHeartsUI();
+        spawnBurst(player.x + 22, player.y - 34, '#ef4444', 14);
+
+        if (player.hp <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      // --- Update Loop ---
+      function update(dt) {
+        if (state !== 'playing') return;
+
+        // Gradually increase speed with score
+        speed = Math.min(maxSpeed, 380 + distanceScore * 0.65);
+
+        // Score increases by distance
+        distanceScore += dt * 10 * (speed / 380);
+        score = Math.floor(distanceScore) + kills * 25;
+        currentScoreEl.textContent = score;
+
+        // Scrolling backgrounds
+        groundOffset = (groundOffset + speed * dt) % 48;
+        cityOffset = (cityOffset + speed * 0.14 * dt) % 240;
+
+        for (const c of clouds) {
+          c.x -= c.speed * dt;
+          if (c.x + c.w < -20) {
+            c.x = viewWidth + 30 + Math.random() * 100;
+            c.y = 45 + Math.random() * (groundY * 0.42);
+          }
+        }
+
+        // Timers
+        if (shootCooldown > 0) shootCooldown -= dt;
+        if (muzzleFlashTimer > 0) muzzleFlashTimer -= dt;
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (screenShake > 0) screenShake -= dt;
+
+        // Auto-fire if shoot button/key held
+        if (input.shootHeld && shootCooldown <= 0) {
+          shoot();
+        }
+
+        // Player Physics
+        const gravity = 2050;
+        if (!player.grounded) {
+          player.vy += gravity * dt;
+          player.y += player.vy * dt;
+          if (player.y >= groundY) {
+            player.y = groundY;
+            player.vy = 0;
+            player.grounded = true;
+            if (input.slideHeld) {
+              player.sliding = true;
+            }
+            spawnDust(player.x + 18, groundY, 5);
+          }
+        } else {
+          player.sliding = input.slideHeld;
+          player.runFrame += dt * (speed / 34);
+        }
+
+        // Spawn obstacles
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnObstacle();
+          const minInterval = Math.max(0.75, 1.55 - (speed - 380) / 700);
+          spawnTimer = minInterval + Math.random() * 0.7;
+        }
+
+        // Update bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx * dt;
+          if (b.x > viewWidth + 40) {
+            bullets.splice(i, 1);
+          }
+        }
+
+        // Update obstacles & check collisions
+        const pBox = getPlayerHitbox();
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          const moveSpeed = speed * (obs.speedMult || 1);
+          obs.x -= moveSpeed * dt;
+          obs.anim += dt * (obs.type === 'crawler' ? 11 : 7);
+
+          // Acid bubbles ambient FX
+          if (obs.type === 'acid' && Math.random() < 0.16) {
+            bubbles.push({
+              x: obs.x + 8 + Math.random() * (obs.w - 16),
+              y: groundY - 2,
+              r: 2 + Math.random() * 3.5,
+              vy: -25 - Math.random() * 35,
+              life: 0.45 + Math.random() * 0.35
+            });
+          }
+
+          // Bullet hits zombie or crawling zombie
+          if (obs.type === 'zombie' || obs.type === 'crawler') {
+            const zBox =
+              obs.type === 'crawler'
+                ? { x: obs.x + 2, y: obs.y - obs.h, w: obs.w - 4, h: obs.h }
+                : { x: obs.x + 4, y: obs.y - obs.h + 4, w: obs.w - 8, h: obs.h - 4 };
+            let hit = false;
+            for (let j = bullets.length - 1; j >= 0; j--) {
+              const b = bullets[j];
+              if (rectsOverlap(b, zBox)) {
+                bullets.splice(j, 1);
+                hit = true;
+                break;
+              }
+            }
+            if (hit) {
+              kills += 1;
+              killCountHudEl.textContent = kills;
+              Sound.splat();
+              const bonus = obs.type === 'crawler' ? 30 : 25;
+              spawnBurst(obs.x + obs.w / 2, obs.y - obs.h / 2, '#65a30d', 14);
+              spawnFloatingText(obs.x + 10, obs.y - obs.h - 6, '+' + bonus, '#16a34a');
+              obstacles.splice(i, 1);
+              continue;
+            }
+          }
+
+          // Player collision check
+          let oBox;
+          if (obs.type === 'zombie') {
+            oBox = { x: obs.x + 8, y: obs.y - obs.h + 8, w: obs.w - 16, h: obs.h - 8 };
+          } else if (obs.type === 'crawler') {
+            oBox = { x: obs.x + 6, y: obs.y - obs.h + 4, w: obs.w - 12, h: obs.h - 4 };
+          } else if (obs.type === 'acid') {
+            oBox = { x: obs.x + 10, y: obs.y - 10, w: obs.w - 20, h: 12 };
+          } else {
+            // Mutant bat flying at head height (hits standing, misses sliding)
+            oBox = { x: obs.x + 6, y: obs.y - obs.h + 4, w: obs.w - 12, h: obs.h - 6 };
+          }
+
+          if (rectsOverlap(pBox, oBox)) {
+            damagePlayer();
+            if (obs.type === 'zombie' || obs.type === 'crawler' || obs.type === 'bat') {
+              obstacles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (obs.x + obs.w < -60) {
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update acid bubbles
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const bub = bubbles[i];
+          bub.x -= speed * 0.65 * dt;
+          bub.y += bub.vy * dt;
+          bub.life -= dt;
+          if (bub.life <= 0) bubbles.splice(i, 1);
+        }
+
+        // Update floating score texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 55 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      // --- Render Helpers ---
+      function drawClouds() {
+        ctx.save();
+        ctx.strokeStyle = '#cbd5d1';
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        for (const c of clouds) {
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y);
+          ctx.lineTo(c.x + c.w, c.y);
+          ctx.arc(c.x + c.w * 0.72, c.y - 6, 12, 0, Math.PI, true);
+          ctx.arc(c.x + c.w * 0.44, c.y - 12, 16, 0, Math.PI, true);
+          ctx.arc(c.x + c.w * 0.2, c.y - 4, 10, 0, Math.PI, true);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawCitySilhouette() {
+        ctx.save();
+        ctx.fillStyle = '#dfe5e2';
+        const blocks = [
+          { w: 46, h: 78 },
+          { w: 30, h: 46 },
+          { w: 54, h: 105 },
+          { w: 28, h: 62 },
+          { w: 42, h: 52 },
+          { w: 40, h: 86 }
+        ];
+        let startX = -cityOffset;
+        while (startX < viewWidth + 240) {
+          let cursor = startX;
+          for (const b of blocks) {
+            ctx.fillRect(cursor, groundY - b.h, b.w - 4, b.h);
+            cursor += b.w;
+          }
+          startX += 240;
+        }
+        ctx.restore();
+      }
+
+      function drawGround() {
+        ctx.save();
+        // Ground fill
+        ctx.fillStyle = '#e5e8e6';
+        ctx.fillRect(0, groundY, viewWidth, viewHeight - groundY);
+
+        // Crisp Dino-style top ground line
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(viewWidth, groundY);
+        ctx.stroke();
+
+        // Cracked asphalt dashes
+        ctx.fillStyle = '#71717a';
+        for (let x = -groundOffset; x < viewWidth + 48; x += 48) {
+          ctx.fillRect(x, groundY + 10, 14, 3);
+          ctx.fillRect(x + 26, groundY + 18, 8, 2.5);
+        }
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+          return; // Blink during invincibility frames
+        }
+
+        const x = player.x;
+        const y = player.y;
+        const isSlide = player.sliding && player.grounded;
+
+        ctx.save();
+        if (isSlide) {
+          // Sliding pose
+          ctx.fillStyle = '#27272a';
+          // Legs extended forward
+          ctx.fillRect(x + 18, y - 14, 24, 9);
+          ctx.fillStyle = '#52525b';
+          ctx.fillRect(x + 36, y - 12, 8, 8);
+          // Torso leaning back
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(x + 4, y - 28, 24, 16);
+          // Head & headband
+          ctx.fillStyle = '#3f3f46';
+          ctx.beginPath();
+          ctx.arc(x + 14, y - 34, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(x + 5, y - 38, 18, 4);
+          // Gun
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(x + 26, y - 22, 20, 6);
+          ctx.fillStyle = '#52525b';
+          ctx.fillRect(x + 28, y - 17, 5, 6);
+          if (muzzleFlashTimer > 0) {
+            drawMuzzleFlash(x + 48, y - 19);
+          }
+        } else {
+          // Running / Jumping pose
+          const swing = player.grounded ? Math.sin(player.runFrame) * 9 : 8;
+
+          // Back leg
+          ctx.fillStyle = '#52525b';
+          ctx.fillRect(x + 14 - swing, y - 22, 9, 22);
+          // Front leg
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(x + 18 + swing, y - 22, 9, 22);
+
+          // Torso
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(x + 10, y - 48, 22, 28);
+
+          // Backpack
+          ctx.fillStyle = '#52525b';
+          ctx.fillRect(x + 3, y - 44, 8, 18);
+
+          // Head
+          ctx.fillStyle = '#3f3f46';
+          ctx.beginPath();
+          ctx.arc(x + 21, y - 57, 11, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Red survivor headband
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(x + 10, y - 62, 22, 4);
+          ctx.beginPath();
+          ctx.moveTo(x + 10, y - 61);
+          ctx.lineTo(x + 2, y - 57 + Math.sin(player.runFrame) * 3);
+          ctx.lineTo(x + 10, y - 57);
+          ctx.fill();
+
+          // Eye
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x + 25, y - 57, 4, 3);
+
+          // Gun arm & weapon
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(x + 24, y - 43, 22, 6);
+          ctx.fillStyle = '#52525b';
+          ctx.fillRect(x + 27, y - 38, 6, 7);
+
+          if (muzzleFlashTimer > 0) {
+            drawMuzzleFlash(x + 48, y - 40);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawMuzzleFlash(x, y) {
+        ctx.save();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 7);
+        ctx.lineTo(x + 16, y);
+        ctx.lineTo(x, y + 7);
+        ctx.lineTo(x + 4, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x + 3, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawZombie(obs) {
+        const x = obs.x;
+        const y = obs.y;
+        const wobble = Math.sin(obs.anim) * 4;
+
+        ctx.save();
+        // Legs
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(x + 10 - wobble, y - 20, 8, 20);
+        ctx.fillRect(x + 20 + wobble, y - 20, 8, 20);
+
+        // Torn shirt body
+        ctx.fillStyle = '#4d7c0f';
+        ctx.fillRect(x + 8, y - 44, 22, 26);
+
+        // Reaching zombie arms
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(x - 6, y - 40 + wobble * 0.3, 18, 6);
+
+        // Head
+        ctx.fillStyle = '#84cc16';
+        ctx.fillRect(x + 7, y - 62, 24, 20);
+
+        // Angry glowing red eye
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 10, y - 55, 6, 4);
+
+        // Mouth
+        ctx.fillStyle = '#1a2e05';
+        ctx.fillRect(x + 9, y - 48, 10, 3);
+        ctx.restore();
+      }
+
+      function drawCrawler(obs) {
+        const x = obs.x;
+        const y = obs.y;
+        const crawl = Math.sin(obs.anim) * 5;
+        const bob = Math.abs(Math.sin(obs.anim)) * 2.5;
+
+        ctx.save();
+        // Back crawling leg
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(x + 36 - crawl, y - 10, 14, 7);
+
+        // Hunchback / torso low to ground
+        ctx.fillStyle = '#4d7c0f';
+        ctx.fillRect(x + 14, y - 19 - bob, 26, 13);
+
+        // Front reaching arm pulling forward
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(x - 4 + crawl, y - 10, 20, 6);
+
+        // Low crouching zombie head
+        ctx.fillStyle = '#84cc16';
+        ctx.fillRect(x + 2, y - 27 - bob, 18, 16);
+
+        // Glowing red eye
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 5, y - 22 - bob, 5, 4);
+
+        // Mouth
+        ctx.fillStyle = '#1a2e05';
+        ctx.fillRect(x + 4, y - 15 - bob, 8, 2.5);
+        ctx.restore();
+      }
+
+      function drawAcidPool(obs) {
+        const x = obs.x;
+        const y = obs.y;
+        const w = obs.w;
+
+        ctx.save();
+        // Outer glow
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + 1, w / 2 + 5, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main acid puddle
+        ctx.fillStyle = '#65a30d';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + 1, w / 2, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bright toxic highlight
+        ctx.fillStyle = '#a3e635';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y, w / 2 - 8, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBat(obs) {
+        const x = obs.x;
+        const y = obs.y - obs.h / 2;
+        const flap = Math.sin(obs.anim * 2.2) * 12;
+
+        ctx.save();
+        ctx.fillStyle = '#27272a';
+        // Left & right wings
+        ctx.beginPath();
+        ctx.moveTo(x + 25, y);
+        ctx.lineTo(x + 2, y - 10 + flap);
+        ctx.lineTo(x + 12, y + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x + 25, y);
+        ctx.lineTo(x + 48, y - 10 + flap);
+        ctx.lineTo(x + 38, y + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Body
+        ctx.fillStyle = '#3f3f46';
+        ctx.beginPath();
+        ctx.ellipse(x + 25, y + 2, 11, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing eyes
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x + 18, y - 1, 4, 3);
+        ctx.fillRect(x + 25, y - 1, 4, 3);
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.save();
+        if (screenShake > 0) {
+          const mag = 6 * (screenShake / 0.28);
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // Clear sky background
+        const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+        grad.addColorStop(0, '#f8faf9');
+        grad.addColorStop(1, '#e8eeeb');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+        drawClouds();
+        drawCitySilhouette();
+        drawGround();
+
+        // Draw obstacles
+        for (const obs of obstacles) {
+          if (obs.type === 'zombie') drawZombie(obs);
+          else if (obs.type === 'crawler') drawCrawler(obs);
+          else if (obs.type === 'acid') drawAcidPool(obs);
+          else drawBat(obs);
+        }
+
+        // Draw acid bubbles
+        ctx.fillStyle = '#a3e635';
+        for (const bub of bubbles) {
+          ctx.beginPath();
+          ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw bullets
+        for (const b of bullets) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(b.x + b.w - 5, b.y + 1, 5, b.h - 2);
+        }
+
+        // Draw player
+        drawPlayer();
+
+        // Draw particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Draw floating texts
+        ctx.font = 'bold 16px "Chakra Petch", sans-serif';
+        for (const ft of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // --- Main Animation Loop ---
+      let lastTime = 0;
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // --- Event Listeners (Keyboard, Mouse, Touch) ---
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (state === 'start') startGame();
+          else if (state === 'gameover') startGame();
+          else jump();
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          setSlide(true);
+        } else if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyJ' || e.code === 'KeyZ') {
+          input.shootHeld = true;
+          shoot();
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+          togglePause();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          setSlide(false);
+        } else if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyJ' || e.code === 'KeyZ') {
+          input.shootHeld = false;
+        }
+      });
+
+      // Left-click on canvas to shoot
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && state === 'playing') {
+          input.shootHeld = true;
+          shoot();
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        input.shootHeld = false;
+      });
+
+      // Touch controls helper
+      function bindHoldButton(el, onDown, onUp) {
+        const downHandler = (e) => {
+          e.preventDefault();
+          el.classList.add('is-pressed');
+          onDown();
+        };
+        const upHandler = (e) => {
+          e.preventDefault();
+          el.classList.remove('is-pressed');
+          onUp();
+        };
+        el.addEventListener('touchstart', downHandler, { passive: false });
+        el.addEventListener('touchend', upHandler, { passive: false });
+        el.addEventListener('touchcancel', upHandler, { passive: false });
+        el.addEventListener('mousedown', downHandler);
+        el.addEventListener('mouseup', upHandler);
+        el.addEventListener('mouseleave', upHandler);
+      }
+
+      bindHoldButton(btnJump, () => jump(), () => {});
+      bindHoldButton(btnSlide, () => setSlide(true), () => setSlide(false));
+      bindHoldButton(btnShoot, () => {
+        input.shootHeld = true;
+        shoot();
+      }, () => {
+        input.shootHeld = false;
+      });
+
+      // UI Buttons
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+      restartPauseBtn.addEventListener('click', startGame);
+      pauseBtn.addEventListener('click', togglePause);
+      resumeBtn.addEventListener('click', togglePause);
+      muteBtn.addEventListener('click', () => Sound.toggleMute());
+
+      // --- Boot ---
+      resizeCanvas();
+      initClouds();
+      updateHeartsUI();
+      window.onload = function () {
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
